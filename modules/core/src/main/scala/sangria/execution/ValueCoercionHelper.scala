@@ -634,9 +634,15 @@ class ValueCoercionHelper[Ctx](
             }
 
             val fieldViolations =
-              objTpe.fields.toVector.flatMap(f =>
-                isValidValueRec(f.fieldType, um.getMapValue(valueMap, f.name))
-                  .map(MapValueViolation(f.name, _, sourceMapper, Nil)))
+              objTpe.fields.toVector.flatMap { f =>
+                val fieldValue = um.getMapValue(valueMap, f.name)
+
+                // An omitted field that has a default value is valid, even if its type is non-null
+                if (fieldValue.isEmpty && f.defaultValue.isDefined) Vector.empty
+                else
+                  isValidValueRec(f.fieldType, fieldValue)
+                    .map(MapValueViolation(f.name, _, sourceMapper, Nil))
+              }
 
             fieldViolations ++ unknownFields
 

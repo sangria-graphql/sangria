@@ -451,6 +451,104 @@ class VariablesSpec extends AnyWordSpec with Matchers with GraphQlSupport {
             ))
         )
 
+        "non-null input object fields with a default value" when {
+          val InnerInput = InputObjectType(
+            "InnerInput",
+            List(
+              InputField("x", StringType),
+              InputField("y", StringType, defaultValue = "defaultY")
+            )
+          )
+
+          val OuterInput = InputObjectType(
+            "OuterInput",
+            List(
+              InputField("inner", InnerInput)
+            )
+          )
+
+          val defaultsSchema = Schema(
+            ObjectType(
+              "Query",
+              fields[Unit, Unit](
+                Field(
+                  "inner",
+                  StringType,
+                  arguments = Argument("input", InnerInput) :: Nil,
+                  resolve = ctx =>
+                    DefaultValueRenderer
+                      .renderCoercedInputValueCompact(ctx.arg[Any]("input"), InnerInput)
+                ),
+                Field(
+                  "outer",
+                  StringType,
+                  arguments = Argument("input", OuterInput) :: Nil,
+                  resolve = ctx =>
+                    DefaultValueRenderer
+                      .renderCoercedInputValueCompact(ctx.arg[Any]("input"), OuterInput)
+                )
+              )
+            ))
+
+          def run(query: String, variables: String = "{}") =
+            Executor
+              .execute(
+                defaultsSchema,
+                QueryParser.parse(query).success.value,
+                variables = variables.parseJson)
+              .await
+
+          "uses the default when the field is omitted from a variable" in {
+            run(
+              "query q($input: InnerInput!) { inner(input: $input) }",
+              """{"input": {"x": "foo"}}""") should be(
+              Map("data" -> Map("inner" -> """{x:"foo",y:"defaultY"}""")))
+          }
+
+          "uses the default when the field is omitted from a nested object in a variable" in {
+            run(
+              "query q($input: OuterInput!) { outer(input: $input) }",
+              """{"input": {"inner": {"x": "foo"}}}""") should be(
+              Map("data" -> Map("outer" -> """{inner:{x:"foo",y:"defaultY"}}""")))
+          }
+
+          "uses the default when the field is omitted from an inline object" in {
+            run("""{ inner(input: {x: "foo"}) }""") should be(
+              Map("data" -> Map("inner" -> """{x:"foo",y:"defaultY"}""")))
+          }
+
+          "uses the default when the field is omitted from a nested inline object" in {
+            run("""{ outer(input: {inner: {x: "foo"}}) }""") should be(
+              Map("data" -> Map("outer" -> """{inner:{x:"foo",y:"defaultY"}}""")))
+          }
+
+          "does not use the default when the field is provided in a variable" in {
+            run(
+              "query q($input: InnerInput!) { inner(input: $input) }",
+              """{"input": {"x": "foo", "y": "bar"}}""") should be(
+              Map("data" -> Map("inner" -> """{x:"foo",y:"bar"}""")))
+          }
+
+          "does not use the default when the field is provided inline" in {
+            run("""{ inner(input: {x: "foo", y: "bar"}) }""") should be(
+              Map("data" -> Map("inner" -> """{x:"foo",y:"bar"}""")))
+          }
+
+          "still rejects an omitted non-null field without a default in a variable" in {
+            an[VariableCoercionError] should be thrownBy
+              run(
+                "query q($input: InnerInput!) { inner(input: $input) }",
+                """{"input": {"y": "bar"}}""")
+          }
+
+          "still rejects an explicit null for the field in a variable" in {
+            an[VariableCoercionError] should be thrownBy
+              run(
+                "query q($input: InnerInput!) { inner(input: $input) }",
+                """{"input": {"x": "foo", "y": null}}""")
+          }
+        }
+
         "properly coerces single value to array (scala input)" in {
           val args = Map("input" -> Map("a" -> "foo", "b" -> "bar", "c" -> "baz"))
 
