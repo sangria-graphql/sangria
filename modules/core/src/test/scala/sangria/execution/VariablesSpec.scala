@@ -451,6 +451,43 @@ class VariablesSpec extends AnyWordSpec with Matchers with GraphQlSupport {
             ))
         )
 
+        "uses default value of a non-null input object field when the field is omitted" in {
+          val inputWithDefault = InputObjectType(
+            "InputWithDefault",
+            List(
+              InputField("a", StringType),
+              InputField("b", StringType, defaultValue = "defaultB")
+            )
+          )
+
+          val querySchema = Schema(
+            ObjectType(
+              "Query",
+              fields[Unit, Unit](
+                Field(
+                  "test",
+                  StringType,
+                  arguments = Argument("input", inputWithDefault) :: Nil,
+                  resolve = ctx =>
+                    DefaultValueRenderer
+                      .renderCoercedInputValueCompact(ctx.arg[Any]("input"), inputWithDefault)
+                )
+              )
+            ))
+
+          val query = QueryParser
+            .parse("query q($input: InputWithDefault!) { test(input: $input) }")
+            .success
+            .value
+
+          val args = """{"input": {"a": "foo"}}""".parseJson
+
+          Executor
+            .execute(querySchema, query, variables = args)
+            .await should be(
+            Map("data" -> Map("test" -> """{a:"foo",b:"defaultB"}""")))
+        }
+
         "properly coerces single value to array (scala input)" in {
           val args = Map("input" -> Map("a" -> "foo", "b" -> "bar", "c" -> "baz"))
 
