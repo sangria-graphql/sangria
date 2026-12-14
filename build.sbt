@@ -6,7 +6,7 @@ import com.typesafe.tools.mima.core._
 val isScala3 = Def.setting(scalaBinaryVersion.value == "3")
 
 // sbt-github-actions needs configuration in `ThisBuild`
-ThisBuild / crossScalaVersions := Seq("2.12.21", "2.13.18", "3.3.8")
+ThisBuild / crossScalaVersions := Seq("2.12.21", "2.13.18", "3.3.9")
 ThisBuild / scalaVersion := crossScalaVersions.value.tail.head
 ThisBuild / githubWorkflowBuildPreamble ++= List(
   WorkflowStep.Sbt(List("mimaReportBinaryIssues"), name = Some("Check binary compatibility")),
@@ -310,7 +310,7 @@ lazy val sangriaTestFS2 = project
   .settings(
     name := "sangria-test-fs2",
     description := "Tests with FS2",
-    libraryDependencies += "co.fs2" %% "fs2-core" % "3.14.0" % Test
+    libraryDependencies += "co.fs2" %% "fs2-core" % "3.16.0" % Test
   )
   .disablePlugins(MimaPlugin)
 
