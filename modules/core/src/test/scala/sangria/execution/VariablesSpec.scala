@@ -467,28 +467,29 @@ class VariablesSpec extends AnyWordSpec with Matchers with GraphQlSupport {
             )
           )
 
-          val defaultsSchema = Schema(
-            ObjectType(
-              "Query",
-              fields[Unit, Unit](
-                Field(
-                  "inner",
-                  StringType,
-                  arguments = Argument("input", InnerInput) :: Nil,
-                  resolve = ctx =>
-                    DefaultValueRenderer
-                      .renderCoercedInputValueCompact(ctx.arg[Any]("input"), InnerInput)
-                ),
-                Field(
-                  "outer",
-                  StringType,
-                  arguments = Argument("input", OuterInput) :: Nil,
-                  resolve = ctx =>
-                    DefaultValueRenderer
-                      .renderCoercedInputValueCompact(ctx.arg[Any]("input"), OuterInput)
+          val defaultsSchema =
+            Schema(
+              ObjectType(
+                "Query",
+                fields[Unit, Unit](
+                  Field(
+                    "inner",
+                    StringType,
+                    arguments = Argument("input", InnerInput) :: Nil,
+                    resolve = ctx =>
+                      DefaultValueRenderer
+                        .renderCoercedInputValueCompact(ctx.arg[Any]("input"), InnerInput)
+                  ),
+                  Field(
+                    "outer",
+                    StringType,
+                    arguments = Argument("input", OuterInput) :: Nil,
+                    resolve = ctx =>
+                      DefaultValueRenderer
+                        .renderCoercedInputValueCompact(ctx.arg[Any]("input"), OuterInput)
+                  )
                 )
-              )
-            ))
+              ))
 
           def run(query: String, variables: String = "{}") =
             Executor
@@ -546,6 +547,13 @@ class VariablesSpec extends AnyWordSpec with Matchers with GraphQlSupport {
               run(
                 "query q($input: InnerInput!) { inner(input: $input) }",
                 """{"input": {"x": "foo", "y": null}}""")
+          }
+
+          "rejects a value of the wrong type for a field with a default in a variable" in {
+            an[VariableCoercionError] should be thrownBy
+              run(
+                "query q($input: InnerInput!) { inner(input: $input) }",
+                """{"input": {"x": "foo", "y": true}}""")
           }
         }
 
