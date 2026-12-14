@@ -31,7 +31,7 @@ object FileUtil extends StringMatchers {
 
     yamlResources.map { resource =>
       val name = resource.getPath.substring(resource.getPath.lastIndexOf("/") + 1)
-      val relativePath = resource.getPathRelativeToClasspathElement
+      val relativePath = resource.getPathRelativeToContainer
       val stream = this.getClass.getResourceAsStream("/" + relativePath)
       val contents = Source.fromInputStream(stream, "UTF-8").mkString.parseYaml
 
