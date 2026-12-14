@@ -86,6 +86,17 @@ lazy val parser = project
       "org.parboiled" %% "parboiled" % "2.5.1",
       "org.scalatest" %% "scalatest" % "3.2.20" % Test
     ),
+    mimaBinaryIssueFilters ++= Seq(
+      // private[parser] trait synthetic accessors, escaping through public parser classes
+      ProblemFilters.exclude[ReversedMissingMethodProblem](
+        "sangria.parser.PositionTracking.sangria$parser$PositionTracking$$lineCount()Int"),
+      ProblemFilters.exclude[ReversedMissingMethodProblem](
+        "sangria.parser.PositionTracking.sangria$parser$PositionTracking$$lineCount_=(Int)Unit"),
+      ProblemFilters.exclude[ReversedMissingMethodProblem](
+        "sangria.parser.PositionTracking.sangria$parser$PositionTracking$$lastLine()Int"),
+      ProblemFilters.exclude[ReversedMissingMethodProblem](
+        "sangria.parser.PositionTracking.sangria$parser$PositionTracking$$lastLine_=(Int)Unit")
+    ),
     apiURL := {
       val ver = CrossVersion.binaryScalaVersion(scalaVersion.value)
       Some(url(s"https://www.javadoc.io/doc/org.sangria-graphql/sangria-parser_$ver/latest/"))
@@ -102,6 +113,13 @@ lazy val core = project
     description := "Scala GraphQL implementation",
     mimaPreviousArtifacts := Set("org.sangria-graphql" %% "sangria-core" % "4.0.0"),
     mimaBinaryIssueFilters ++= Seq(
+      // private[execution] trait escaping through ExecutionScheme.Default.resolverBuilder
+      ProblemFilters.exclude[ReversedMissingMethodProblem](
+        "sangria.execution.ResolverBuilder.build(sangria.marshalling.ResultMarshaller,sangria.execution.MiddlewareQueryContext,sangria.schema.Schema,sangria.execution.ValueCollector,scala.collection.immutable.Map,sangria.execution.FieldCollector,java.lang.Object,sangria.execution.ExceptionHandler,sangria.execution.deferred.DeferredResolver,scala.Option,scala.Option,scala.collection.immutable.List,scala.collection.immutable.List,scala.Option,java.lang.Object,Boolean,sangria.execution.TimeMeasurement,sangria.execution.TimeMeasurement,sangria.ast.Document,scala.concurrent.ExecutionContext)sangria.execution.Resolver"
+      ),
+      ProblemFilters.exclude[DirectMissingMethodProblem](
+        "sangria.execution.ResolverBuilder.build(sangria.marshalling.ResultMarshaller,sangria.execution.MiddlewareQueryContext,sangria.schema.Schema,sangria.execution.ValueCollector,scala.collection.immutable.Map,sangria.execution.FieldCollector,java.lang.Object,sangria.execution.ExceptionHandler,sangria.execution.deferred.DeferredResolver,scala.Option,sangria.execution.DeprecationTracker,scala.collection.immutable.List,scala.Option,java.lang.Object,Boolean,sangria.execution.TimeMeasurement,sangria.execution.TimeMeasurement,sangria.ast.Document,scala.concurrent.ExecutionContext)sangria.execution.Resolver"
+      ),
       ProblemFilters.exclude[DirectMissingMethodProblem]("sangria.execution.Executor.apply"),
       ProblemFilters.exclude[DirectMissingMethodProblem]("sangria.execution.Executor.copy"),
       ProblemFilters.exclude[DirectMissingMethodProblem]("sangria.execution.Executor.this"),
