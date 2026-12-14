@@ -16,6 +16,8 @@ ThisBuild / githubWorkflowBuildPreamble ++= List(
 // Release
 ThisBuild / githubWorkflowJavaVersions := Seq(JavaSpec.zulu("17"))
 ThisBuild / githubWorkflowTargetTags ++= Seq("v*")
+// clean.yml deletes all artifacts on every push, including the ones the release job needs
+ThisBuild / githubWorkflowIncludeClean := false
 ThisBuild / githubWorkflowPublishTargetBranches :=
   Seq(RefPredicate.StartsWith(Ref.Tag("v")))
 ThisBuild / versionScheme := Some("early-semver")
